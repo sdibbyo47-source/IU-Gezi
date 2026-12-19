@@ -449,6 +449,12 @@ Looking for another IU student. Hang tight — someone may join soon!
 
 <div class="foot">
 A community space for fun and respectful conversation. Don't share passwords, financial details, addresses, or other sensitive information. Anonymous chat is not a guarantee that network or hosting logs don't exist.
+
+<br><br>
+
+<button class="textbtn" id="privacyLink">Privacy Notice</button>
+</div>
+A community space for fun and respectful conversation. Don't share passwords, financial details, addresses, or other sensitive information. Anonymous chat is not a guarantee that network or hosting logs don't exist.
 </div>
 
 </main>
@@ -627,7 +633,15 @@ if(socket&&matched&&confirm('Report this conversation and end the chat?')){
 socket.emit('report','User report');
 }
 };
-</script>
+$('privacyLink').onclick=()=>{
+alert(
+'PRIVACY NOTICE\n\n'+
+'Chats are anonymous to other users.\n\n'+
+'Authorized administrators may monitor live conversations for safety.\n\n'+
+'Messages are not permanently stored. They are cleared when the conversation ends or the server restarts.\n\n'+
+'Please do not share passwords, financial details, or other sensitive information.'
+);
+};
 
 </body>
 </html>
