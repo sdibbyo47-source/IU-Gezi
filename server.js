@@ -6,7 +6,7 @@ const app = express();
 const server = http.createServer(app);
 const io = new Server(server, { cors: { origin: false }, maxHttpBufferSize: 1e5 });
 const PORT = process.env.PORT || 3000;
-app.use(express.static(path.join(__dirname, 'public')));
+app.use(express.static(__dirname));
 app.get('/health', (_req, res) => res.json({ ok: true, service: 'IU Alap' }));
 // Simple in-memory matching. A single server instance is recommended for this version.
 const waiting = [], partners = new Map(), profiles = new Map(), blocked = new Map(), reports = [];
