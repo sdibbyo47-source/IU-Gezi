@@ -1,0 +1,33 @@
+const express = require('express');
+const http = require('http');
+const { Server } = require('socket.io');
+const path = require('path');
+const app = express();
+const server = http.createServer(app);
+const io = new Server(server, { cors: { origin: false }, maxHttpBufferSize: 1e5 });
+const PORT = process.env.PORT || 3000;
+app.use(express.static(path.join(__dirname, 'public')));
+app.get('/health', (_req, res) => res.json({ ok: true, service: 'IU Alap' }));
+// Simple in-memory matching. A single server instance is recommended for this version.
+const waiting = [], partners = new Map(), profiles = new Map(), blocked = new Map(), reports = [];
+const LINK_RE = /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|bd|io)\b)/i;
+function removeFromQueue(id) { const i = waiting.indexOf(id); if (i !== -1) waiting.splice(i, 1); }
+function isBlocked(a,b) { return (blocked.get(a)||new Set()).has(b) || (blocked.get(b)||new Set()).has(a); }
+function unpair(id, notify=true) { const p=partners.get(id); if(!p)return null; partners.delete(id);partners.delete(p);if(notify&&io.sockets.sockets.has(p))io.to(p).emit('partner-left');return p; }
+function pairUp(a,b) { partners.set(a,b);partners.set(b,a);io.to(a).emit('matched',{partner:'Anonymous IU student'});io.to(b).emit('matched',{partner:'Anonymous IU student'}); }
+function findPartner(id) {
+  removeFromQueue(id);unpair(id);
+  const idx=waiting.findIndex(other=>other!==id&&io.sockets.sockets.has(other)&&!isBlocked(id,other));
+  if(idx>=0){const other=waiting.splice(idx,1)[0];pairUp(id,other);}else waiting.push(id);
+  io.to(id).emit('searching');
+}
+io.on('connection', socket=>{
+  socket.on('join', data=>{const session=String(data?.session||'').trim().slice(0,20);const department=String(data?.department||'').trim().slice(0,80);if(!session)return socket.emit('error-message','Please select your session first.');profiles.set(socket.id,{session,department});findPartner(socket.id);});
+  socket.on('next',()=>findPartner(socket.id));
+  socket.on('message',raw=>{const partner=partners.get(socket.id);if(!partner)return;const message=String(raw||'').trim().slice(0,500);if(!message)return;if(LINK_RE.test(message))return socket.emit('error-message','Links are not allowed in chat.');io.to(partner).emit('message',{text:message,at:Date.now()});});
+  socket.on('block',()=>{const partner=partners.get(socket.id);if(partner){if(!blocked.has(socket.id))blocked.set(socket.id,new Set());blocked.get(socket.id).add(partner);unpair(socket.id);socket.emit('report-received');}});
+  socket.on('report',reason=>{const partner=partners.get(socket.id);reports.push({reporter:socket.id,reported:partner||null,reason:String(reason||'Other').slice(0,100),at:Date.now()});if(partner)unpair(socket.id);socket.emit('report-received');});
+  socket.on('leave',()=>{removeFromQueue(socket.id);unpair(socket.id);});
+  socket.on('disconnect',()=>{removeFromQueue(socket.id);unpair(socket.id);profiles.delete(socket.id);blocked.delete(socket.id);});
+});
+server.listen(PORT,()=>console.log(`IU Alap running on ${PORT}`));
