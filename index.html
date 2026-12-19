@@ -1,45 +1,10 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#102b26"><title>IU Anonymous — Random Chat</title>
-<style>
-:root{--ink:#17251f;--muted:#718078;--green:#174b3b;--mint:#dcece4;--paper:#f5f7f3;--line:#e3e9e3;--white:#fff;--gold:#d8b879}
-*{box-sizing:border-box}body{margin:0;background:var(--paper);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink);min-height:100vh;display:grid;place-items:center;padding:18px}
-.shell{width:min(100%,520px);background:var(--white);border:1px solid var(--line);border-radius:25px;overflow:hidden;box-shadow:0 18px 55px #163c2a12}
-header{background:linear-gradient(135deg,#102b26,#205640);color:#fff;padding:25px 24px 22px}header .eyebrow{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:#c6d9ce;font-weight:700}h1{font-family:Georgia,serif;font-size:31px;font-weight:500;margin:9px 0 5px;letter-spacing:-.5px}header p{margin:0;color:#d4e3da;font-size:13px}.content{padding:22px}
-label{display:block;font-size:12px;font-weight:700;color:#45544b;margin:0 0 8px}.field{margin-bottom:16px}select,input{width:100%;height:47px;border:1px solid var(--line);border-radius:12px;background:#fbfcfa;padding:0 13px;color:var(--ink);font:inherit;outline:none}select:focus,input:focus{border-color:#6a9a7c;box-shadow:0 0 0 3px #6a9a7c20}.hint{font-size:11px;color:var(--muted);margin-top:6px}.btn{border:0;border-radius:12px;padding:13px 17px;font:700 14px inherit;cursor:pointer}.primary{width:100%;background:var(--green);color:#fff}.primary:disabled{opacity:.45;cursor:not-allowed}.secondary{background:var(--mint);color:var(--green)}.danger{background:#fff0ed;color:#a63e30}.status{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin:4px 0 15px}.dot{width:8px;height:8px;border-radius:50%;background:#b4c1b8}.dot.live{background:#42a66c;box-shadow:0 0 0 4px #42a66c1c}.chat{display:none}.chatbox{height:390px;overflow:auto;background:#f8faf7;border:1px solid var(--line);border-radius:15px;padding:14px;display:flex;flex-direction:column;gap:9px}.bubble{max-width:83%;align-self:flex-start;background:#e7eee8;border-radius:14px 14px 14px 4px;padding:10px 12px;font-size:14px;line-height:1.4;overflow-wrap:anywhere}.bubble.mine{align-self:flex-end;background:#174b3b;color:#fff;border-radius:14px 14px 4px 14px}.bubble .time{display:block;font-size:9px;opacity:.65;margin-top:4px}.system{align-self:center;color:#7d8a81;font-size:11px;padding:6px;text-align:center}.compose{display:flex;gap:8px;margin-top:11px}.compose input{flex:1;min-width:0}.send{background:var(--green);color:white;padding:0 18px}.actions{display:flex;gap:8px;margin-top:12px}.actions button{flex:1}.foot{border-top:1px solid var(--line);padding:14px 22px;color:#839087;font-size:10px;line-height:1.5}.hidden{display:none!important}.notice{background:#fff8e9;border:1px solid #f1e4c6;color:#735d2f;border-radius:12px;padding:11px 12px;font-size:11px;line-height:1.45;margin:15px 0}.reportrow{text-align:right;margin-top:8px}.textbtn{border:0;background:none;color:#9b554b;font-size:11px;text-decoration:underline;cursor:pointer;padding:5px}
-</style>
-</head>
-<body>
-<main class="shell">
-<header><div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
-<img src="/IMG_1479.webp"alt="IU Logo" style="width:55px;height:55px;object-fit:contain;background:white;border-radius:12px;padding:5px">
-<span style="font-size:22px;font-weight:700;color:white">ISLAMIC UNIVERSITY</span>
-</div><div class="eyebrow">A little corner of campus</div><h1>IU Anonymous</h1><p>Meet a fellow IU student. Talk freely. Do Gezi. Stay anonymous.</p></header
-<section class="content" id="setup">
-  <div class="field"><label for="session">YOUR SESSION <span style="color:#b14d3d">*</span></label><select id="session"><option value="">Choose your session</option><option>2018–19</option><option>2019–20</option><option>2020–21</option><option>2021–22</option><option>2022–23</option><option>2023–24</option><option>2024–25</option><option>2025–26</option><option>2026–27</option><option>Other</option></select></div>
-  <div class="field"><label for="department">DEPARTMENT <span style="font-weight:400;color:#89958d">(optional)</span></label><input id="department" maxlength="80" placeholder="e.g. English, CSE, Law..."></div>
-  <div class="notice">No Gmail, phone number, or account needed. Your chat partner sees only “Anonymous student”. Please don't share personal details. Be respectful.</div>
-  <button class="btn primary" id="start">Find a random student&nbsp; →</button>
-</section>
-<section class="content chat" id="chat">
-  <div class="status"><span class="dot" id="dot"></span><span id="status">Connecting…</span></div>
-  <div class="chatbox" id="messages"><div class="system">Say hello when you get matched 👋</div></div>
-  <div class="compose"><input id="message" maxlength="1000" placeholder="Write a message…" autocomplete="off"><button class="btn send" id="send">Send</button></div>
-  <div class="actions"><button class="btn secondary" id="next">Next student ↗</button><button class="btn danger" id="leave">Leave chat</button></div>
-  <div class="reportrow"><button class="textbtn" id="report">Report this conversation</button></div>
-</section>
-<div class="foot">A community space for fun and respectful conversation. Don't share passwords, financial details, addresses, or other sensitive information. Anonymous chat is not a guarantee that network or hosting logs don't exist.</div>
-</main>
-<script src="/socket.io/socket.io.js"></script>
-<script>
-const $=id=>document.getElementById(id);let socket=null,matched=false;
-function add(text,mine=false,at=Date.now()){const box=$('messages');const el=document.createElement('div');el.className='bubble'+(mine?' mine':'');el.textContent=text;const t=document.createElement('span');t.className='time';t.textContent=new Date(at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});el.appendChild(t);box.appendChild(el);box.scrollTop=box.scrollHeight;}
-function system(text){const el=document.createElement('div');el.className='system';el.textContent=text;$('messages').appendChild(el);$('messages').scrollTop=$('messages').scrollHeight;}
-function status(text,live=false){$('status').textContent=text;$('dot').className='dot'+(live?' live':'');}
-$('start').onclick=()=>{const session=$('session').value;if(!session){$('session').focus();return;}if(typeof io==='undefined'){alert('Chat service is unavailable. Please try again later.');return;}socket=io();$('setup').classList.add('hidden');$('chat').style.display='block';$('messages').innerHTML='';status('Connecting…');socket.on('connect',()=>socket.emit('join',{session,department:$('department').value}));socket.on('searching',()=>{matched=false;$('messages').innerHTML='';status('Looking for another IU student…');system('Finding someone to talk to. Hang tight!');});socket.on('matched',()=>{matched=true;$('messages').innerHTML='';status('Connected with an anonymous student',true);system('You are now connected. Say hello!');});socket.on('message',m=>add(m.text,false,m.at));socket.on('partner-left',()=>{matched=false;status('The other student left');system('Your chat partner has left. Tap “Next student” to meet someone else.');});socket.on('error-message',m=>alert(m));socket.on('report-received',()=>{system('Thanks. This conversation has been reported.');});socket.on('disconnect',()=>{matched=false;status('Connection lost');system('Connection lost. Refresh the page to reconnect.');});};
-function send(){const v=$('message').value.trim();if(!v||!socket||!matched)return;socket.emit('message',v);add(v,true);$('message').value='';$('message').focus();}
-$('send').onclick=send;$('message').addEventListener('keydown',e=>{if(e.key==='Enter')send();});$('next').onclick=()=>{if(socket){socket.emit('next');}};$('leave').onclick=()=>{if(socket){socket.emit('leave');socket.disconnect();}location.reload();};$('report').onclick=()=>{if(socket&&matched&&confirm('Report this conversation and end the chat?'))socket.emit('report','User report');};
-</script>
-</body></html>
+ISLAMIC UNIVERSITY
+A LITTLE CORNER OF CAMPUS
+IU Anonymous
+Meet a fellow IU student. Talk freely. Do Gezi. Stay anonymous.
+YOUR SESSION *
+Choose your session2018–192019–202020–212021–222022–232023–242024–252025–262026–27Other
+DEPARTMENT (optional)
+No Gmail, phone number, or account needed. Your chat partner sees only “Anonymous student”. Please don't share personal details. Be respectful.
+Find a random student  →
+A community space for fun and respectful conversation. Don't share passwords, financial details, addresses, or other sensitive information. Anonymous chat is not a guarantee that network or hosting logs don't exist.
