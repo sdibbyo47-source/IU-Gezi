@@ -14,7 +14,17 @@ const io = new Server(server, {
 
 const PORT = process.env.PORT || 3000;
 
-app.use(express.static(__dirname));
+app.get('/', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.get('/index.html', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.get('/IMG_1479.webp', (_req, res) => {
+  res.sendFile(path.join(__dirname, 'IMG_1479.webp'));
+});
 
 app.get('/health', (_req, res) =>
   res.json({ ok: true, service: 'IU GEZI' })
