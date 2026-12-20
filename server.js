@@ -18,7 +18,15 @@ const PORT = process.env.PORT || 3000;
 app.use(express.static(__dirname));
 
 app.get('/health', (_req, res) => {
-  res.json({ ok: true, service: 'IU GEZI' });
+  res.json({
+    ok: true,
+    service: 'IU GEZI',
+    botEnabled: BOT_ENABLED,
+    botWaitMs: BOT_WAIT_MS,
+    monitoringEnabled: CHAT_MONITORING_ENABLED,
+    adminConfigured: !!(ADMIN_USERNAME && ADMIN_PASSWORD &&
+      ADMIN_SESSION_SECRET.length >= 32)
+  });
 });
 
 // ========================================
@@ -39,8 +47,8 @@ const CHAT_MONITORING_ENABLED =
   process.env.CHAT_MONITORING_NOTICE_ENABLED === 'true';
 
 const BOT_ENABLED = process.env.BOT_ENABLED !== 'false';
-const BOT_WAIT_MS = 10000;
-const BOT_LIFETIME_MS = 12000;
+const BOT_WAIT_MS = Number(process.env.BOT_WAIT_MS) || 10000;
+const BOT_LIFETIME_MS = Number(process.env.BOT_LIFETIME_MS) || 20000;
 
 const LINK_RE =
   /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|bd|io)\b)/i;
@@ -223,6 +231,13 @@ function showDashboard() {
   socket.on('disconnect', () => $('connection').textContent = 'Disconnected');
   socket.on('admin:stats', updateStats);
   socket.on('admin:message', showLiveMessage);
+  socket.on('admin:ready', d => {
+    $('connection').textContent = 'Connected (admin channel active)';
+    if (!d.monitoringEnabled) {
+      $('liveMessages').innerHTML =
+        '<p>Monitoring is OFF. Set CHAT_MONITORING_ENABLED=true on your host and redeploy.</p>';
+    }
+  });
 }
 
 function updateStats(data) {
@@ -260,7 +275,7 @@ function showLiveMessage(data) {
 
   const time = new Date(data.at || Date.now()).toLocaleTimeString();
   div.textContent = '[' + time + '] Conversation ' +
-    data.conversation + ': ' + data.text;
+    data.conversation + ' (' + (data.from || '?') + '): ' + data.text;
 
   area.prepend(div);
 
@@ -390,6 +405,13 @@ const botSessions = new Map();
 const botTimers = new Map();
 const conversationIds = new Map();
 
+function monitor(conversation, from, text) {
+  if (!CHAT_MONITORING_ENABLED) return;
+  io.to('admins').emit('admin:message', {
+    conversation, from, text, at: Date.now()
+  });
+}
+
 function removeFromQueue(id) {
   const i = waiting.indexOf(id);
   if (i !== -1) waiting.splice(i, 1);
@@ -511,11 +533,13 @@ function startBot(id) {
 
   botSessions.set(id, true);
 
-  io.to(id).emit('bot:matched', {
-    opener: BOT_OPENERS[
-      Math.floor(Math.random() * BOT_OPENERS.length)
-    ]
-  });
+  const opener = BOT_OPENERS[
+    Math.floor(Math.random() * BOT_OPENERS.length)
+  ];
+
+  console.log('Bot started for:', id);
+  monitor('bot-' + id.slice(0, 6), 'bot', opener);
+  io.to(id).emit('bot:matched', { opener });
 
   const timer = setTimeout(() => {
     if (!botSessions.has(id)) return;
@@ -561,6 +585,13 @@ function getAdminStats() {
     }
   }
 
+  for (const id of botSessions.keys()) {
+    conversationList.push({
+      first:id.slice(0, 6),
+      second:'auto-reply'
+    });
+  }
+
   let blockCount = 0;
   for (const set of blocked.values()) blockCount += set.size;
 
@@ -571,7 +602,7 @@ function getAdminStats() {
 
   return {
     activeUsers,
-    activeConversations: partners.size / 2,
+    activeConversations: partners.size / 2 + botSessions.size,
     waitingUsers: waiting.length,
     reports: reports.length,
     blocks: blockCount,
@@ -649,6 +680,7 @@ io.on('connection', socket => {
 
   if (socket.data.isAdmin) {
     socket.join('admins');
+    socket.emit('admin:ready', { monitoringEnabled: CHAT_MONITORING_ENABLED });
     socket.emit('admin:stats', getAdminStats());
   }
 
@@ -694,14 +726,20 @@ io.on('connection', socket => {
 
     // Bot conversation
     if (botSessions.has(socket.id)) {
+      const botConv = 'bot-' + socket.id.slice(0, 6);
+      monitor(botConv, 'student', message);
+
       const delay = 2000 + Math.floor(Math.random() * 1000);
 
       setTimeout(() => {
         if (!botSessions.has(socket.id)) return;
         if (!io.sockets.sockets.has(socket.id)) return;
 
+        const reply = makeBotReply(message);
+        monitor(botConv, 'bot', reply);
+
         io.to(socket.id).emit('bot:message', {
-          text:makeBotReply(message),
+          text:reply,
           at:Date.now()
         });
       }, delay);
@@ -718,16 +756,11 @@ io.on('connection', socket => {
       return;
     }
 
-    if (CHAT_MONITORING_ENABLED) {
-      const conversation =
-        conversationIds.get(socket.id) || 'unknown';
-
-      io.to('admins').emit('admin:message', {
-        conversation,
-        text:message,
-        at:Date.now()
-      });
-    }
+    monitor(
+      conversationIds.get(socket.id) || 'unknown',
+      socket.id.slice(0, 6),
+      message
+    );
 
     io.to(partner).emit('message', {
       text:message,
@@ -798,6 +831,8 @@ io.on('connection', socket => {
 // ========================================
 // START
 // ========================================
+
+setInterval(broadcastAdminStats, 5000);
 
 server.listen(PORT, () => {
   console.log('IU GEZI running on port ' + PORT);
