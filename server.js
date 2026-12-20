@@ -25,25 +25,14 @@ app.get('/health', (_req, res) =>
 );
 
 const ADMIN_USERNAME = process.env.ADMIN_USERNAME || '';
-const ADMIN_PASSWORD_HASH = process.env.ADMIN_PASSWORD_HASH || '';
+const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
 const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || '';
 
 const ADMIN_COOKIE = 'iu_gezi_admin';
 const SESSION_DURATION = 4 * 60 * 60 * 1000;
 
-function verifyPassword(password, storedHash) {
-  try {
-    const [salt, hash] = storedHash.split(':');
-    if (!salt || !hash) return false;
-
-    const expected = Buffer.from(hash, 'hex');
-    const actual = crypto.scryptSync(password, salt, expected.length);
-
-    return expected.length === actual.length &&
-      crypto.timingSafeEqual(actual, expected);
-  } catch {
-    return false;
-  }
+function verifyPassword(password) {
+  return safeEqual(password, ADMIN_PASSWORD);
 }
 
 function safeEqual(a, b) {
@@ -107,8 +96,8 @@ function adminAuth(req, res, next) {
 app.post('/admin/api/login', (req, res) => {
   res.set('Cache-Control', 'no-store');
 
-  if (!ADMIN_USERNAME || !ADMIN_PASSWORD_HASH ||
-      ADMIN_SESSION_SECRET.length < 32) {
+if (!ADMIN_USERNAME || !ADMIN_PASSWORD ||
+    ADMIN_SESSION_SECRET.length < 32) {
     return res.status(503).json({
       error: 'Admin authentication is not configured.'
     });
@@ -127,7 +116,7 @@ app.post('/admin/api/login', (req, res) => {
   const password = String(req.body?.password || '');
 
   const valid = safeEqual(username, ADMIN_USERNAME) &&
-    verifyPassword(password, ADMIN_PASSWORD_HASH);
+      verifyPassword(password);
 
   if (!valid) {
     const count = (attempt?.count || 0) + 1;
