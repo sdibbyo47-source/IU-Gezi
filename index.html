@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="en">
 <head>
@@ -243,7 +242,7 @@ cursor:pointer;
 padding:5px
 }
 
-/* ANIMATED SEARCHING */
+/* SEARCH ANIMATION */
 
 .searching-panel{
 display:none;
@@ -353,9 +352,15 @@ animation:searchMove 2s ease-in-out infinite
 .search-orbit:before,
 .search-orbit:after,
 .search-dots:after,
-.search-progress span{
-animation:none
+.search-progress span{animation:none}
 }
+
+@media(max-width:420px){
+body{padding:8px}
+.shell{border-radius:18px}
+header{padding:20px}
+.content{padding:16px}
+.chatbox{height:360px}
 }
 </style>
 </head>
@@ -402,6 +407,8 @@ style="width:55px;height:55px;object-fit:contain;background:white;border-radius:
 
 <div class="notice">
 No Gmail, phone number, or account needed. Your chat partner sees only “Anonymous student”. Please don't share personal details. Be respectful.
+<br><br>
+If no student is available after a short wait, an automated fallback may respond briefly and end automatically.
 </div>
 
 <button class="btn primary" id="start">Find a random student →</button>
@@ -415,7 +422,6 @@ No Gmail, phone number, or account needed. Your chat partner sees only “Anonym
 <span id="status">Connecting…</span>
 </div>
 
-<!-- SEARCH ANIMATION -->
 <div class="searching-panel" id="searchingPanel" aria-live="polite">
 <div class="search-orbit">
 <div class="search-core">⌕</div>
@@ -432,7 +438,7 @@ Looking for another IU student. Hang tight — someone may join soon!
 </div>
 
 <div class="compose">
-<input id="message" maxlength="1000" placeholder="Write a message…" autocomplete="off">
+<input id="message" maxlength="500" placeholder="Write a message…" autocomplete="off">
 <button class="btn send" id="send">Send</button>
 </div>
 
@@ -449,6 +455,9 @@ Looking for another IU student. Hang tight — someone may join soon!
 
 <div class="foot">
 A community space for fun and respectful conversation. Don't share passwords, financial details, addresses, or other sensitive information. Anonymous chat is not a guarantee that network or hosting logs don't exist.
+
+<br><br>
+<button class="textbtn" id="privacyLink">Privacy Notice</button>
 </div>
 
 </main>
@@ -456,176 +465,278 @@ A community space for fun and respectful conversation. Don't share passwords, fi
 <script src="/socket.io/socket.io.js"></script>
 
 <script>
-const $=id=>document.getElementById(id);
+const $ = id => document.getElementById(id);
 
-let socket=null,matched=false;
-let searchHintTimer=null;
+let socket = null;
+let matched = false;
+let searchHintTimer = null;
+let connectedOnce = false;
 
-const searchHints=[
+const searchHints = [
 'Looking for another IU student. Hang tight — someone may join soon!',
 'Checking who is available to chat right now...',
 'Your next conversation could start any moment!',
 'More students may be joining. Thanks for waiting!'
 ];
 
-let searchHintIndex=0;
+let searchHintIndex = 0;
 
-function showSearching(){
-$('searchingPanel').classList.add('show');
+function showSearching() {
+  $('searchingPanel').classList.add('show');
 
-searchHintIndex=0;
-$('searchHint').textContent=searchHints[searchHintIndex];
+  searchHintIndex = 0;
+  $('searchHint').textContent = searchHints[0];
 
-clearInterval(searchHintTimer);
+  clearInterval(searchHintTimer);
 
-searchHintTimer=setInterval(()=>{
-searchHintIndex=(searchHintIndex+1)%searchHints.length;
-$('searchHint').textContent=searchHints[searchHintIndex];
-},5000);
+  searchHintTimer = setInterval(() => {
+    searchHintIndex =
+      (searchHintIndex + 1) % searchHints.length;
+
+    $('searchHint').textContent =
+      searchHints[searchHintIndex];
+  }, 5000);
 }
 
-function hideSearching(){
-$('searchingPanel').classList.remove('show');
-clearInterval(searchHintTimer);
-searchHintTimer=null;
+function hideSearching() {
+  $('searchingPanel').classList.remove('show');
+  clearInterval(searchHintTimer);
+  searchHintTimer = null;
 }
 
-function add(text,mine=false,at=Date.now()){
-const box=$('messages');
-const el=document.createElement('div');
-el.className='bubble'+(mine?' mine':'');
-el.textContent=text;
+function add(text, mine = false, at = Date.now()) {
+  const box = $('messages');
+  const el = document.createElement('div');
 
-const t=document.createElement('span');
-t.className='time';
-t.textContent=new Date(at).toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  el.className = 'bubble' + (mine ? ' mine' : '');
+  el.textContent = text;
 
-el.appendChild(t);
-box.appendChild(el);
-box.scrollTop=box.scrollHeight;
+  const time = document.createElement('span');
+  time.className = 'time';
+  time.textContent = new Date(at).toLocaleTimeString([], {
+    hour:'2-digit',
+    minute:'2-digit'
+  });
+
+  el.appendChild(time);
+  box.appendChild(el);
+  box.scrollTop = box.scrollHeight;
 }
 
-function system(text){
-const el=document.createElement('div');
-el.className='system';
-el.textContent=text;
-$('messages').appendChild(el);
-$('messages').scrollTop=$('messages').scrollHeight;
+function system(text) {
+  const el = document.createElement('div');
+  el.className = 'system';
+  el.textContent = text;
+
+  $('messages').appendChild(el);
+  $('messages').scrollTop = $('messages').scrollHeight;
 }
 
-function status(text,live=false){
-$('status').textContent=text;
-$('dot').className='dot'+(live?' live':'');
+function status(text, live = false) {
+  $('status').textContent = text;
+  $('dot').className = 'dot' + (live ? ' live' : '');
 }
 
-$('start').onclick=()=>{
-const session=$('session').value;
-
-if(!session){
-$('session').focus();
-return;
+function resetMessages() {
+  $('messages').innerHTML = '';
 }
 
-if(typeof io==='undefined'){
-alert('Chat service is unavailable. Please try again later.');
-return;
+function startSearch() {
+  matched = false;
+  resetMessages();
+  showSearching();
+  status('Looking for another IU student…');
+  system('Finding someone to talk to. Hang tight!');
 }
 
-socket=io();
+function attachSocketEvents() {
+  socket.on('connect', () => {
+    connectedOnce = true;
 
-$('setup').classList.add('hidden');
-$('chat').style.display='block';
-$('messages').innerHTML='';
+    socket.emit('join', {
+      session:$('session').value,
+      department:$('department').value
+    });
+  });
 
-status('Connecting…');
-showSearching();
+  socket.on('searching', () => {
+    matched = false;
+    startSearch();
+  });
 
-socket.on('connect',()=>{
-socket.emit('join',{
-session,
-department:$('department').value
-});
-});
+  socket.on('matched', () => {
+    matched = true;
+    hideSearching();
+    resetMessages();
 
-socket.on('searching',()=>{
-matched=false;
-showSearching();
-$('messages').innerHTML='';
-status('Looking for another IU student…');
-system('Finding someone to talk to. Hang tight!');
-});
+    status('Connected with an anonymous student', true);
+    system('You are now connected. Say hello!');
+  });
 
-socket.on('matched',()=>{
-matched=true;
-hideSearching();
-$('messages').innerHTML='';
-status('Connected with an anonymous student',true);
-system('You are now connected. Say hello!');
-});
+  // Bot connection: no AI label is displayed.
+  socket.on('bot:matched', data => {
+    matched = true;
+    hideSearching();
+    resetMessages();
 
-socket.on('message',m=>{
-add(m.text,false,m.at);
-});
+    status('Connected', true);
+    system('Say hello!');
 
-socket.on('partner-left',()=>{
-matched=false;
-hideSearching();
-status('The other student left');
-system('Your chat partner has left. Tap “Next student” to meet someone else.');
-});
+    if (data && data.opener) {
+      add(data.opener, false);
+    }
+  });
 
-socket.on('error-message',m=>{
-alert(m);
-});
+  socket.on('bot:message', data => {
+    if (!matched) return;
+    add(data.text, false, data.at);
+  });
 
-socket.on('report-received',()=>{
-system('Thanks. This conversation has been reported.');
-});
+  socket.on('bot:ended', () => {
+    matched = false;
+    hideSearching();
 
-socket.on('disconnect',()=>{
-matched=false;
-hideSearching();
-status('Connection lost');
-system('Connection lost. Refresh the page to reconnect.');
-});
+    status('Disconnected');
+    system('This conversation has ended. Tap “Next student” to continue.');
+  });
+
+  socket.on('message', data => {
+    if (!matched) return;
+    add(data.text, false, data.at);
+  });
+
+  socket.on('partner-left', () => {
+    matched = false;
+    hideSearching();
+
+    status('The other student left');
+    system('Your chat partner has left. Tap “Next student” to meet someone else.');
+  });
+
+  socket.on('error-message', message => {
+    alert(message);
+  });
+
+  socket.on('report-received', () => {
+    matched = false;
+    hideSearching();
+    status('Conversation ended');
+    system('Thanks. This conversation has been reported.');
+  });
+
+  socket.on('disconnect', () => {
+    matched = false;
+    hideSearching();
+
+    status('Connection lost');
+    system('Connection lost. Refresh the page to reconnect.');
+  });
+
+  socket.on('connect_error', () => {
+    matched = false;
+    hideSearching();
+
+    status('Connection problem');
+    system('Unable to connect to the chat server. Please refresh.');
+  });
+}
+
+$('start').onclick = () => {
+  const session = $('session').value;
+
+  if (!session) {
+    $('session').focus();
+    return;
+  }
+
+  if (typeof io === 'undefined') {
+    alert('Chat service is unavailable. Please try again later.');
+    return;
+  }
+
+  if (socket) socket.disconnect();
+
+  socket = io({
+    reconnection:true,
+    reconnectionAttempts:5,
+    timeout:10000
+  });
+
+  $('setup').classList.add('hidden');
+  $('chat').style.display = 'block';
+
+  resetMessages();
+  status('Connecting…');
+  showSearching();
+
+  attachSocketEvents();
 };
 
-function send(){
-const v=$('message').value.trim();
+function send() {
+  const value = $('message').value.trim();
 
-if(!v||!socket||!matched)return;
+  if (!value || !socket || !matched) return;
 
-socket.emit('message',v);
-add(v,true);
-$('message').value='';
-$('message').focus();
+  if (value.length > 500) {
+    alert('Message is too long.');
+    return;
+  }
+
+  socket.emit('message', value);
+  add(value, true);
+
+  $('message').value = '';
+  $('message').focus();
 }
 
-$('send').onclick=send;
+$('send').onclick = send;
 
-$('message').addEventListener('keydown',e=>{
-if(e.key==='Enter')send();
+$('message').addEventListener('keydown', event => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    send();
+  }
 });
 
-$('next').onclick=()=>{
-if(socket){
-showSearching();
-socket.emit('next');
-}
+$('next').onclick = () => {
+  if (!socket || !socket.connected) {
+    system('Not connected. Please refresh the page.');
+    return;
+  }
+
+  matched = false;
+  startSearch();
+  socket.emit('next');
 };
 
-$('leave').onclick=()=>{
-if(socket){
-socket.emit('leave');
-socket.disconnect();
-}
-location.reload();
+$('leave').onclick = () => {
+  if (socket) {
+    socket.emit('leave');
+    socket.disconnect();
+  }
+
+  location.reload();
 };
 
-$('report').onclick=()=>{
-if(socket&&matched&&confirm('Report this conversation and end the chat?')){
-socket.emit('report','User report');
-}
+$('report').onclick = () => {
+  if (
+    socket &&
+    matched &&
+    confirm('Report this conversation and end the chat?')
+  ) {
+    socket.emit('report', 'User report');
+  }
+};
+
+$('privacyLink').onclick = () => {
+  alert(
+    'PRIVACY NOTICE\n\n' +
+    'Chats are anonymous to other users.\n\n' +
+    'If no student is available, an automated fallback may respond briefly.\n\n' +
+    'Authorized administrators may monitor live conversations for safety.\n\n' +
+    'Messages are not permanently stored by the live monitoring system.\n\n' +
+    'Please do not share passwords, financial details, or other sensitive information.'
+  );
 };
 </script>
 
