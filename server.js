@@ -1,4 +1,3 @@
-
 const express = require('express');
 const http = require('http');
 const crypto = require('crypto');
@@ -23,6 +22,7 @@ app.get('/health', (_req, res) => {
     service: 'IU GEZI',
     botEnabled: BOT_ENABLED,
     botWaitMs: BOT_WAIT_MS,
+    aiEnabled: !!AI_API_KEY,
     monitoringEnabled: CHAT_MONITORING_ENABLED,
     adminConfigured: !!(ADMIN_USERNAME && ADMIN_PASSWORD &&
       ADMIN_SESSION_SECRET.length >= 32)
@@ -33,9 +33,9 @@ app.get('/health', (_req, res) => {
 // CONFIGURATION
 // ========================================
 
-const ADMIN_USERNAME = process.env.ADMIN_USERNAME || '';
-const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || '';
-const ADMIN_SESSION_SECRET = process.env.ADMIN_SESSION_SECRET || '';
+const ADMIN_USERNAME = (process.env.ADMIN_USERNAME || '').trim();
+const ADMIN_PASSWORD = (process.env.ADMIN_PASSWORD || '').trim();
+const ADMIN_SESSION_SECRET = (process.env.ADMIN_SESSION_SECRET || '').trim();
 
 const ADMIN_COOKIE = 'iu_gezi_admin';
 const SESSION_DURATION = 4 * 60 * 60 * 1000;
@@ -46,9 +46,16 @@ const CHAT_MONITORING_ENABLED =
   process.env.CHAT_MONITORING_ENABLED === 'true' ||
   process.env.CHAT_MONITORING_NOTICE_ENABLED === 'true';
 
-const BOT_ENABLED = process.env.BOT_ENABLED !== 'false';
+// Bot is OFF unless BOT_ENABLED is set to exactly "true" in Render.
+const BOT_ENABLED =
+  (process.env.BOT_ENABLED || '').trim().toLowerCase() === 'true';
+
+// Smart replies use the Anthropic API. Without a key, the script bot is used.
+const AI_API_KEY = (process.env.ANTHROPIC_API_KEY || '').trim();
+const AI_MODEL = (process.env.BOT_AI_MODEL || 'claude-haiku-5-5').trim();
+const AI_MAX_USER_MSGS = 10;
 const BOT_WAIT_MS = Number(process.env.BOT_WAIT_MS) || 10000;
-const BOT_LIFETIME_MS = Number(process.env.BOT_LIFETIME_MS) || 20000;
+const BOT_LIFETIME_MS = Number(process.env.BOT_LIFETIME_MS) || 120000;
 
 const LINK_RE =
   /(https?:\/\/|www\.|\b[a-z0-9-]+\.(com|net|org|bd|io)\b)/i;
@@ -160,8 +167,8 @@ button{background:#173b70;color:white;border:0;font-weight:bold;cursor:pointer}
 <h2>IU GEZI Admin</h2>
 <p>Owner Login</p>
 <form id="loginForm">
-<input id="username" placeholder="Username" autocomplete="username" required>
-<input id="password" type="password" placeholder="Password" autocomplete="current-password" required>
+<input id="username" placeholder="Username" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
+<input id="password" type="password" placeholder="Password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" required>
 <button type="submit">Login</button>
 </form>
 <p id="message"></p>
@@ -342,11 +349,13 @@ app.post('/admin/api/login', (req, res) => {
     });
   }
 
-  const username = String(req.body?.username || '');
-  const password = String(req.body?.password || '');
+  const username = String(req.body?.username || '').trim().toLowerCase();
+  const password = String(req.body?.password || '').trim();
 
-  const valid = safeEqual(username, ADMIN_USERNAME) &&
+  const valid = safeEqual(username, ADMIN_USERNAME.toLowerCase()) &&
     safeEqual(password, ADMIN_PASSWORD);
+
+  console.log('Admin login attempt:', valid ? 'success' : 'failed');
 
   if (!valid) {
     const count = (attempt?.count || 0) + 1;
@@ -474,54 +483,215 @@ function pairUp(a, b) {
 // BOT FALLBACK
 // ========================================
 
-const BOT_OPENERS = [
-  'Hey, ki obostha? 😄',
-  'Ki khobor? Din kemon jacche?',
-  'Hello! Campus er ki update?',
-  'Accha, ajke ki niye busy chile?'
+const BOT_OPENERS = ['💀', '👀', '🦆', '🐤'];
+
+const CORE_QUESTIONS = ['Kon dept?', 'Kon session?', 'Kon jela?'];
+
+const EXTRA_QUESTIONS = [
+  'Ajke class chilo?',
+  'Hall e thako naki bari theke?',
+  'Ki khaicho ajke?'
 ];
 
-const BOT_REPLIES = [
-  'Accha, tarpor?',
-  'Haha 😂',
-  'Ohh tai naki!',
-  'Besh 😄',
-  'Hmm bujhlam.',
-  'Ar ki khobor?',
-  'Tai naki!',
-  'Same 😂'
+const ACKS = ['', '', '', 'Hmm. ', 'Accha. ', 'Ohh. ', 'Ok. '];
+
+const FINAL_LINES = [
+  'Ekhon Sheikhpara te besh thanda. But bhalo lage, kharap na.',
+  'Accha. Ekhon Sheikhpara te besh thanda, but bhalo lage, kharap na.',
+  'Hmm. Sheikhpara te ekhon besh thanda. Bhalo lage, kharap na.'
 ];
 
-function makeBotReply(message) {
-  const m = message.toLowerCase();
+const END_LINES = [
+  'Anonymous e eshob jante nei 🙂 Bhalo thako, bye!',
+  'Eta anonymous chat, eshob jante nei 🙂 Bye, bhalo thako!'
+];
 
-  if (/^(hi|hello|hey|assalamu|salam)/i.test(m)) {
-    return 'Hey! Kemon acho?';
+const SOFT_DEFLECT = [
+  'Anonymous e eshob jante nei. ',
+  'Eshob na boli, anonymous. '
+];
+
+const HONEST_LINES = [
+  'Ami ekta automated chat buddy, real student na 🙂',
+  'Ami automated chat buddy. Real student na.'
+];
+
+// Student asks the bot the same question back (dept / "tumi?")
+const ASK_BACK_EXPLICIT_RE =
+  /((tumi|tmi|tui|apni|tomar|tor|apnar|your|ur|u|you).{0,12}(dept|department|subject|session|batch|jela|district|kon dept|kon session|kon jela))/i;
+
+// Only counts after the bot has asked its first question.
+const ASK_BACK_BARE_RE =
+  /(^\s*(tumi|tmi|tui|apni|and you|ar tumi|u|you|tomar|tor)\s*[?!.]*\s*$|(ar tumi|ar apni|and you|what about you))/i;
+
+const BOT_Q_RE =
+  /(\bbot\b|\bai\b|robot|chatgpt|asol manush|real naki|fake naki|real person)/i;
+
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)];
+}
+
+function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// Each bot chat asks the questions in a different order.
+function makeBotState() {
+  const queue = shuffle(CORE_QUESTIONS);
+
+  // Sometimes add one extra light question at a random spot.
+  if (Math.random() < 0.5) {
+    queue.splice(
+      Math.floor(Math.random() * (queue.length + 1)),
+      0,
+      pick(EXTRA_QUESTIONS)
+    );
   }
 
-  if (m.includes('ki khobor') || m.includes('kemon acho')) {
-    return 'Bhalo achi, tumi bolo?';
+  return {
+    queue,
+    asked: false,
+    end: false,
+    // when asked back: disconnect, or deflect and keep asking
+    endOnAskBack: Math.random() < 0.7
+  };
+}
+
+function isAskBack(text, state) {
+  return ASK_BACK_EXPLICIT_RE.test(text) ||
+    (state.asked && ASK_BACK_BARE_RE.test(text));
+}
+
+// Quiet, introvert-style script bot (also the backup when AI is off).
+function introvertReply(message, state) {
+  const text = message.trim();
+
+  // A sincere "are you a bot?" always gets an honest answer.
+  if (BOT_Q_RE.test(text)) return pick(HONEST_LINES);
+
+  let prefix = '';
+
+  // Student asks the bot the same question back.
+  if (isAskBack(text, state)) {
+    if (state.endOnAskBack) {
+      state.end = true;
+      return pick(END_LINES);
+    }
+    prefix = pick(SOFT_DEFLECT);
+  } else {
+    prefix = pick(ACKS);
   }
 
-  if (m.includes('department') || m.includes('dept')) {
-    return 'Ohh, department life kemon jacche?';
+  // All questions done: say the closing line and end.
+  if (!state.queue.length) {
+    state.end = true;
+    return pick(FINAL_LINES);
   }
 
-  if (m.includes('class') || m.includes('exam')) {
-    return 'Haha, varsity life e egula legei thake 😅';
+  state.asked = true;
+  return prefix + state.queue.shift();
+}
+
+const BOT_SYSTEM_PROMPT = [
+  'You are a quiet introvert student texting a stranger in an anonymous chat of Islamic University, Bangladesh.',
+  'Write very short, casual Banglish (Bangla in English letters) with a little simple English. Usually 3 to 8 words. At most one short reaction plus one question. Rarely use an emoji. No markdown, no quotation marks.',
+  'You really read what the other person said and react to it in a few words, so you never sound random. Example: they say CSE, you say "Ohh CSE. Kon session?".',
+  'You never give long answers, opinions or explanations.',
+  'If they ask you something, answer in 2 to 4 words without inventing personal details (no name, department, session, district, hall, number, social media). You may say that anonymous e eshob jante nei.',
+  'Never claim to be human. If someone sincerely asks whether you are a bot or AI, say you are an automated chat buddy.',
+  'Never send links. Avoid sexual content, hate, harassment and politics: say you would rather not talk about it, then ask your question.',
+  'If the person seems very upset or mentions hurting themselves, reply kindly and suggest talking to someone they trust.',
+  'Reply with only the message text.'
+].join(' ');
+
+async function aiReply(state, message, question) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const system = BOT_SYSTEM_PROMPT +
+      (state.opener ? ' You opened the chat with: ' + state.opener + '.' : '') +
+      ' For this reply: briefly react to their last message (max 4 words), ' +
+      'then ask this question in your own short words: "' + question + '".';
+
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': AI_API_KEY,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: AI_MODEL,
+        max_tokens: 80,
+        system,
+        messages: [
+          ...(state.history || []).slice(-10),
+          { role: 'user', content: message }
+        ]
+      })
+    });
+
+    if (!r.ok) throw new Error('AI status ' + r.status);
+
+    const data = await r.json();
+    const text = (data.content || [])
+      .filter(b => b.type === 'text')
+      .map(b => b.text)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200);
+
+    if (!text || LINK_RE.test(text)) return null;
+    return text;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function getBotReply(message, state) {
+  state.history = state.history || [];
+  const text = message.trim();
+  let reply = null;
+
+  // Script handles: honest bot answer, being asked back, and the ending.
+  const scripted = BOT_Q_RE.test(text) ||
+    isAskBack(text, state) ||
+    !state.queue.length;
+
+  const aiOk = AI_API_KEY && (state.userMsgs || 0) < AI_MAX_USER_MSGS;
+  state.userMsgs = (state.userMsgs || 0) + 1;
+
+  if (!scripted && aiOk) {
+    try {
+      const question = state.queue[0];
+      let t = await aiReply(state, text, question);
+
+      if (t) {
+        if (!t.includes('?')) t += ' ' + question;
+        state.queue.shift();
+        state.asked = true;
+        reply = t;
+      }
+    } catch (err) {
+      console.log('AI reply failed:', err.message);
+    }
   }
 
-  if (m.includes('love') || m.includes('crush')) {
-    return 'Oho 👀 interesting!';
-  }
+  if (!reply) reply = introvertReply(text, state);
 
-  if (m.includes('bored') || m.includes('eka')) {
-    return 'Tahole golpo koro, time pass hobe 😄';
-  }
+  state.history.push({ role: 'user', content: text });
+  state.history.push({ role: 'assistant', content: reply });
+  if (state.history.length > 20) state.history.splice(0, 2);
 
-  return BOT_REPLIES[
-    Math.floor(Math.random() * BOT_REPLIES.length)
-  ];
+  return reply;
 }
 
 function startBot(id) {
@@ -531,12 +701,13 @@ function startBot(id) {
   unpair(id);
   clearBot(id);
 
-  botSessions.set(id, true);
+  botSessions.set(id, makeBotState());
 
   const opener = BOT_OPENERS[
     Math.floor(Math.random() * BOT_OPENERS.length)
   ];
 
+  botSessions.get(id).opener = opener;
   console.log('Bot started for:', id);
   monitor('bot-' + id.slice(0, 6), 'bot', opener);
   io.to(id).emit('bot:matched', { opener });
@@ -547,7 +718,7 @@ function startBot(id) {
     clearBot(id);
     io.to(id).emit('bot:ended');
     broadcastAdminStats();
-  }, BOT_LIFETIME_MS);
+  }, Math.round(BOT_LIFETIME_MS * (0.6 + Math.random() * 0.9)));
 
   botTimers.set(id, timer);
   broadcastAdminStats();
@@ -729,20 +900,38 @@ io.on('connection', socket => {
       const botConv = 'bot-' + socket.id.slice(0, 6);
       monitor(botConv, 'student', message);
 
-      const delay = 2000 + Math.floor(Math.random() * 1000);
+      const st = botSessions.get(socket.id);
+      const started = Date.now();
+      const delay = 1500 + Math.floor(Math.random() * 1000);
 
-      setTimeout(() => {
-        if (!botSessions.has(socket.id)) return;
+      // One message at a time per chat, so history stays in order.
+      st.chain = (st.chain || Promise.resolve()).then(async () => {
+        if (botSessions.get(socket.id) !== st) return;
+
+        const reply = await getBotReply(message, st);
+
+        const wait = Math.max(0, delay - (Date.now() - started));
+        await new Promise(r => setTimeout(r, wait));
+
+        if (botSessions.get(socket.id) !== st) return;
         if (!io.sockets.sockets.has(socket.id)) return;
 
-        const reply = makeBotReply(message);
         monitor(botConv, 'bot', reply);
 
         io.to(socket.id).emit('bot:message', {
           text:reply,
           at:Date.now()
         });
-      }, delay);
+
+        if (st.end) {
+          setTimeout(() => {
+            if (botSessions.get(socket.id) !== st) return;
+            clearBot(socket.id);
+            io.to(socket.id).emit('bot:ended');
+            broadcastAdminStats();
+          }, 1500);
+        }
+      }).catch(err => console.log('Bot error:', err.message));
 
       return;
     }
