@@ -22,6 +22,7 @@ app.get('/health', (_req, res) => {
     service: 'IU GEZI',
     botEnabled: BOT_ENABLED,
     botWaitMs: BOT_WAIT_MS,
+    aiEnabled: !!AI_API_KEY,
     monitoringEnabled: CHAT_MONITORING_ENABLED,
     adminConfigured: !!(ADMIN_USERNAME && ADMIN_PASSWORD &&
       ADMIN_SESSION_SECRET.length >= 32)
@@ -46,6 +47,11 @@ const CHAT_MONITORING_ENABLED =
   process.env.CHAT_MONITORING_NOTICE_ENABLED === 'true';
 
 const BOT_ENABLED = process.env.BOT_ENABLED !== 'false';
+
+// Smart replies use the Anthropic API. Without a key, the script bot is used.
+const AI_API_KEY = (process.env.ANTHROPIC_API_KEY || '').trim();
+const AI_MODEL = (process.env.BOT_AI_MODEL || 'claude-haiku-5-5').trim();
+const AI_MAX_USER_MSGS = 10;
 const BOT_WAIT_MS = Number(process.env.BOT_WAIT_MS) || 10000;
 const BOT_LIFETIME_MS = Number(process.env.BOT_LIFETIME_MS) || 120000;
 
@@ -554,7 +560,12 @@ function makeBotState() {
   };
 }
 
-// Quiet, introvert-style bot: just asks short questions, then ends.
+function isAskBack(text, state) {
+  return ASK_BACK_EXPLICIT_RE.test(text) ||
+    (state.asked && ASK_BACK_BARE_RE.test(text));
+}
+
+// Quiet, introvert-style script bot (also the backup when AI is off).
 function introvertReply(message, state) {
   const text = message.trim();
 
@@ -564,8 +575,7 @@ function introvertReply(message, state) {
   let prefix = '';
 
   // Student asks the bot the same question back.
-  if (ASK_BACK_EXPLICIT_RE.test(text) ||
-      (state.asked && ASK_BACK_BARE_RE.test(text))) {
+  if (isAskBack(text, state)) {
     if (state.endOnAskBack) {
       state.end = true;
       return pick(END_LINES);
@@ -585,8 +595,101 @@ function introvertReply(message, state) {
   return prefix + state.queue.shift();
 }
 
+const BOT_SYSTEM_PROMPT = [
+  'You are a quiet introvert student texting a stranger in an anonymous chat of Islamic University, Bangladesh.',
+  'Write very short, casual Banglish (Bangla in English letters) with a little simple English. Usually 3 to 8 words. At most one short reaction plus one question. Rarely use an emoji. No markdown, no quotation marks.',
+  'You really read what the other person said and react to it in a few words, so you never sound random. Example: they say CSE, you say "Ohh CSE. Kon session?".',
+  'You never give long answers, opinions or explanations.',
+  'If they ask you something, answer in 2 to 4 words without inventing personal details (no name, department, session, district, hall, number, social media). You may say that anonymous e eshob jante nei.',
+  'Never claim to be human. If someone sincerely asks whether you are a bot or AI, say you are an automated chat buddy.',
+  'Never send links. Avoid sexual content, hate, harassment and politics: say you would rather not talk about it, then ask your question.',
+  'If the person seems very upset or mentions hurting themselves, reply kindly and suggest talking to someone they trust.',
+  'Reply with only the message text.'
+].join(' ');
+
+async function aiReply(state, message, question) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+
+  try {
+    const system = BOT_SYSTEM_PROMPT +
+      (state.opener ? ' You opened the chat with: ' + state.opener + '.' : '') +
+      ' For this reply: briefly react to their last message (max 4 words), ' +
+      'then ask this question in your own short words: "' + question + '".';
+
+    const r = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'content-type': 'application/json',
+        'x-api-key': AI_API_KEY,
+        'anthropic-version': '2023-06-01'
+      },
+      body: JSON.stringify({
+        model: AI_MODEL,
+        max_tokens: 80,
+        system,
+        messages: [
+          ...(state.history || []).slice(-10),
+          { role: 'user', content: message }
+        ]
+      })
+    });
+
+    if (!r.ok) throw new Error('AI status ' + r.status);
+
+    const data = await r.json();
+    const text = (data.content || [])
+      .filter(b => b.type === 'text')
+      .map(b => b.text)
+      .join(' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 200);
+
+    if (!text || LINK_RE.test(text)) return null;
+    return text;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function getBotReply(message, state) {
-  return introvertReply(message, state);
+  state.history = state.history || [];
+  const text = message.trim();
+  let reply = null;
+
+  // Script handles: honest bot answer, being asked back, and the ending.
+  const scripted = BOT_Q_RE.test(text) ||
+    isAskBack(text, state) ||
+    !state.queue.length;
+
+  const aiOk = AI_API_KEY && (state.userMsgs || 0) < AI_MAX_USER_MSGS;
+  state.userMsgs = (state.userMsgs || 0) + 1;
+
+  if (!scripted && aiOk) {
+    try {
+      const question = state.queue[0];
+      let t = await aiReply(state, text, question);
+
+      if (t) {
+        if (!t.includes('?')) t += ' ' + question;
+        state.queue.shift();
+        state.asked = true;
+        reply = t;
+      }
+    } catch (err) {
+      console.log('AI reply failed:', err.message);
+    }
+  }
+
+  if (!reply) reply = introvertReply(text, state);
+
+  state.history.push({ role: 'user', content: text });
+  state.history.push({ role: 'assistant', content: reply });
+  if (state.history.length > 20) state.history.splice(0, 2);
+
+  return reply;
 }
 
 function startBot(id) {
@@ -797,7 +900,7 @@ io.on('connection', socket => {
 
       const st = botSessions.get(socket.id);
       const started = Date.now();
-      const delay = 2000 + Math.floor(Math.random() * 1500);
+      const delay = 1500 + Math.floor(Math.random() * 1000);
 
       // One message at a time per chat, so history stays in order.
       st.chain = (st.chain || Promise.resolve()).then(async () => {
