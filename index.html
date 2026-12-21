@@ -3,388 +3,168 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#102b26">
+<meta name="theme-color" content="#dcd9d2">
 <title>IU Anonymous — Random Chat</title>
-
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600&family=Playfair+Display:ital,wght@0,400;0,500;1,400&family=Noto+Serif+Bengali:wght@500&display=swap" rel="stylesheet">
 <style>
-:root{
---ink:#17251f;
---muted:#718078;
---green:#174b3b;
---mint:#dcece4;
---paper:#f5f7f3;
---line:#e3e9e3;
---white:#fff;
---gold:#d8b879
-}
-
+:root{--paper:#dcd9d2;--note:#e9e6df;--ink:#111;--mute:#6c6962;--hair:#b3afa6;--field:#e6e3dc;--theirs:#c8c5bd;--grain:.2;
+--serif:"Playfair Display","Noto Serif Bengali",Georgia,serif;--sans:Archivo,"Helvetica Neue",Arial,sans-serif}
+body.is-searching{--paper:#0e0e0e;--note:#d6d3cb;--ink:#eeece6;--mute:#8d8a83;--hair:#333;--grain:.28}
 *{box-sizing:border-box}
-
-body{
-margin:0;
-background:var(--paper);
-font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif;
-color:var(--ink);
-min-height:100vh;
-display:grid;
-place-items:center;
-padding:18px
-}
-
-.shell{
-width:min(100%,520px);
-background:var(--white);
-border:1px solid var(--line);
-border-radius:25px;
-overflow:hidden;
-box-shadow:0 18px 55px #163c2a12
-}
-
-header{
-background:linear-gradient(135deg,#102b26,#205640);
-color:#fff;
-padding:25px 24px 22px
-}
-
-header .eyebrow{
-font-size:11px;
-letter-spacing:2px;
-text-transform:uppercase;
-color:#c6d9ce;
-font-weight:700
-}
-
-h1{
-font-family:Georgia,serif;
-font-size:31px;
-font-weight:500;
-margin:9px 0 5px;
-letter-spacing:-.5px
-}
-
-header p{
-margin:0;
-color:#d4e3da;
-font-size:13px
-}
-
-.content{padding:22px}
-
-label{
-display:block;
-font-size:12px;
-font-weight:700;
-color:#45544b;
-margin:0 0 8px
-}
-
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.45 var(--sans);min-height:100vh;min-height:100dvh;display:grid;place-items:start center;padding:22px 20px;transition:background .6s ease,color .6s ease}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:80;opacity:var(--grain);mix-blend-mode:multiply;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='200' height='200'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .8 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+body.is-searching::before{mix-blend-mode:screen}
+.shell{width:min(100%,520px);position:relative}
+.label{font:500 10.5px/1.3 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--mute)}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+.word{font:500 38px/.9 var(--serif);letter-spacing:-.02em}
+.word small{display:block;font:500 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;margin-top:5px}
+.top img{width:34px;height:34px;object-fit:contain;background:#fff;padding:3px;filter:grayscale(1) contrast(1.2)}
+.hero{position:relative;padding:34px 0 8px}
+.hero h1{font:500 clamp(48px,15vw,82px)/.98 var(--serif);letter-spacing:-.03em;margin:0;position:relative;z-index:1}
+.hero p{font:italic 400 16px/1.4 var(--serif);margin:16px 0 0;max-width:20em;position:relative;z-index:1}
+.campus{position:absolute;right:-20px;top:0;width:62%;height:100%;object-fit:cover;filter:grayscale(1) contrast(1.05);opacity:.55;-webkit-mask-image:linear-gradient(to left,#000 35%,transparent);mask-image:linear-gradient(to left,#000 35%,transparent)}
+.star{position:absolute;right:6px;top:22px;width:24px;height:24px;background:var(--ink);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);z-index:2}
+.content{padding:18px 0 6px}
+.noteWrap{filter:drop-shadow(0 8px 10px rgba(0,0,0,.28));margin:8px 6px 30px}
+.note{background:var(--note);color:#111;transform:rotate(-2.5deg);padding:30px 26px 28px;text-align:center;clip-path:polygon(0 4%,3% 0,8% 3%,14% 0,21% 4%,28% 1%,36% 3%,44% 0,52% 3%,60% 1%,68% 4%,76% 0,84% 3%,91% 1%,96% 4%,100% 1%,99% 22%,100% 40%,98% 58%,100% 76%,99% 100%,93% 97%,86% 100%,78% 96%,70% 100%,61% 97%,53% 100%,44% 96%,36% 100%,27% 97%,19% 100%,11% 96%,4% 100%,0 97%,1% 78%,0 60%,2% 42%,0 24%);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='p'><feTurbulence type='fractalNoise' baseFrequency='.05 .9' numOctaves='2'/><feColorMatrix values='0 0 0 0 .4 0 0 0 0 .38 0 0 0 0 .34 0 0 0 .25 0'/></filter><rect width='100%' height='100%' filter='url(%23p)'/></svg>")}
+.quote-btn{display:block;width:100%;background:none;border:0;padding:0;color:inherit;font:inherit;cursor:pointer}
+.qbody{transition:opacity .6s ease,transform .6s ease}
+.qbody.out{opacity:0;transform:translateY(8px)}
+.qtext{display:block;font:500 clamp(24px,7.4vw,32px)/1.18 var(--serif);overflow-wrap:anywhere}
+.qtext:before{content:"“"}.qtext:after{content:"”"}
+.qby{display:block;margin-top:12px;color:#5b5850}
 .field{margin-bottom:16px}
-
-select,input{
-width:100%;
-height:47px;
-border:1px solid var(--line);
-border-radius:12px;
-background:#fbfcfa;
-padding:0 13px;
-color:var(--ink);
-font:inherit;
-outline:none
-}
-
-select:focus,input:focus{
-border-color:#6a9a7c;
-box-shadow:0 0 0 3px #6a9a7c20
-}
-
-.btn{
-border:0;
-border-radius:12px;
-padding:13px 17px;
-font:700 14px inherit;
-cursor:pointer
-}
-
-.primary{
-width:100%;
-background:var(--green);
-color:#fff
-}
-
-.primary:disabled{
-opacity:.45;
-cursor:not-allowed
-}
-
-.secondary{background:var(--mint);color:var(--green)}
-.danger{background:#fff0ed;color:#a63e30}
-
-.status{
-display:flex;
-align-items:center;
-gap:8px;
-font-size:12px;
-color:var(--muted);
-margin:4px 0 15px
-}
-
-.dot{
-width:8px;
-height:8px;
-border-radius:50%;
-background:#b4c1b8
-}
-
-.dot.live{
-background:#42a66c;
-box-shadow:0 0 0 4px #42a66c1c
-}
-
+label{display:block;margin:0 0 7px}
+select,input{width:100%;height:48px;border:1px solid var(--ink);border-radius:0;background:var(--field);color:var(--ink);padding:0 12px;font:inherit;font-size:16px;outline:none}
+:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+.btn{border:1px solid var(--ink);border-radius:0;padding:0 20px;height:52px;font:500 15px var(--sans);cursor:pointer;background:transparent;color:var(--ink)}
+.primary{width:100%;height:56px;background:var(--ink);color:var(--paper);font-size:16px}
+.primary:after{content:" →"}
+.send{background:var(--ink);color:var(--paper);height:48px}
+.btn:active{transform:translateY(1px)}
+.status{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--ink);border-bottom:1px solid var(--hair);padding:9px 0;margin:0 0 14px}
+.st{display:flex;align-items:center;gap:8px}
+.dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--mute)}
+.dot.live{background:var(--ink);border-color:var(--ink)}
 .chat{display:none}
-
-.chatbox{
-height:390px;
-overflow:auto;
-background:#f8faf7;
-border:1px solid var(--line);
-border-radius:15px;
-padding:14px;
-display:flex;
-flex-direction:column;
-gap:9px
-}
-
-.bubble{
-max-width:83%;
-align-self:flex-start;
-background:#e7eee8;
-border-radius:14px 14px 14px 4px;
-padding:10px 12px;
-font-size:14px;
-line-height:1.4;
-overflow-wrap:anywhere
-}
-
-.bubble.mine{
-align-self:flex-end;
-background:#174b3b;
-color:#fff;
-border-radius:14px 14px 4px 14px
-}
-
-.bubble .time{
-display:block;
-font-size:9px;
-opacity:.65;
-margin-top:4px
-}
-
-.system{
-align-self:center;
-color:#7d8a81;
-font-size:11px;
-padding:6px;
-text-align:center
-}
-
-.compose{
-display:flex;
-gap:8px;
-margin-top:11px
-}
-
-.compose input{flex:1;min-width:0}
-
-.send{
-background:var(--green);
-color:white;
-padding:0 18px
-}
-
-.actions{
-display:flex;
-gap:8px;
-margin-top:12px
-}
-
-.actions button{flex:1}
-
-.foot{
-border-top:1px solid var(--line);
-padding:14px 22px;
-color:#839087;
-font-size:10px;
-line-height:1.5
-}
-
-.hidden{display:none!important}
-
-.notice{
-background:#fff8e9;
-border:1px solid #f1e4c6;
-color:#735d2f;
-border-radius:12px;
-padding:11px 12px;
-font-size:11px;
-line-height:1.45;
-margin:15px 0
-}
-
-.reportrow{text-align:right;margin-top:8px}
-
-.textbtn{
-border:0;
-background:none;
-color:#9b554b;
-font-size:11px;
-text-decoration:underline;
-cursor:pointer;
-padding:5px
-}
-
-/* SEARCH ANIMATION */
-
-.searching-panel{
-display:none;
-margin:14px 0 4px;
-padding:20px 14px;
-background:linear-gradient(145deg,#f2f8f3,#edf5ef);
-border:1px solid #dce9df;
-border-radius:16px;
-text-align:center
-}
-
+.searching-panel{display:none;text-align:center;padding:26px 0 10px}
 .searching-panel.show{display:block}
+.searching-panel .noteWrap{margin:6px 8px 34px}
+.ring{width:34px;height:34px;border:2px solid var(--ink);border-top-color:transparent;border-radius:50%;margin:0 auto 18px;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+.search-title{font:400 14px var(--serif);margin:0}
+.search-subtitle{font:italic 400 14px var(--serif);color:var(--mute);margin:4px 0 0;min-height:21px}
+body.is-searching .chatbox,body.is-searching .compose,body.is-searching .reportrow{display:none}
+.chatbox{height:min(52vh,410px);overflow:auto;padding:4px 2px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid var(--hair)}
+.bubble{max-width:80%;align-self:flex-start;background:var(--theirs);padding:9px 13px;font-size:14.5px;line-height:1.4;border-radius:14px 14px 14px 3px;overflow-wrap:anywhere}
+.bubble.mine{align-self:flex-end;background:var(--ink);color:var(--paper);border-radius:14px 14px 3px 14px}
+.bubble .time{display:block;font-size:9.5px;opacity:.6;margin-top:3px}
+.system{align-self:center;text-align:center;font:italic 400 13px var(--serif);color:var(--mute);padding:4px 10px}
+.compose{display:flex;gap:8px;margin-top:12px}
+.compose input{flex:1;min-width:0}
+.actions{display:flex;gap:10px;margin-top:12px;align-items:center}
+.actions .secondary{flex:1}
+.actions .danger{border-color:transparent;text-decoration:underline;text-underline-offset:4px;padding:0 6px}
+.reportrow{text-align:right;margin-top:4px}
+.textbtn{border:0;background:none;color:var(--mute);font:500 12px var(--sans);text-decoration:underline;text-underline-offset:3px;cursor:pointer;padding:8px 0}
+.foot{border-top:1px solid var(--ink);margin-top:34px;padding:12px 0 8px;color:var(--mute);font-size:11.5px;line-height:1.55}
+.foot .row{display:flex;justify-content:space-between;gap:10px;margin-bottom:10px;color:var(--ink)}
+.check{width:84px;height:12px;margin-top:10px;background:repeating-conic-gradient(var(--ink) 0 25%,transparent 0 50%) 0 0/12px 12px}
+.hidden{display:none!important}
+@media(prefers-reduced-motion:reduce){.qbody,body{transition:none}.ring{animation:none;border-top-color:var(--ink)}}
 
-.search-orbit{
-width:70px;
-height:70px;
-margin:0 auto 13px;
-position:relative;
-display:grid;
-place-items:center
-}
+.topr{display:flex;align-items:center;gap:10px}
+.menu-btn{width:38px;height:38px;background:none;border:0;padding:0;display:grid;align-content:center;gap:7px;cursor:pointer}
+.menu-btn span{display:block;height:1.5px;background:var(--ink);width:24px;margin-left:auto}
+.menu-btn span+span{width:17px}
+.sheet{--paper:#dcd9d2;--ink:#111;--mute:#6c6962;--hair:#b3afa6;position:fixed;inset:0;z-index:60;overflow:auto;background:var(--paper);color:var(--ink);padding:22px 20px}
+.sheet.dark{--paper:#0e0e0e;--ink:#eeece6;--mute:#8d8a83;--hair:#333}
+.sheet[hidden],.nomatch[hidden]{display:none}
+.sheet-in{width:min(100%,520px);margin:0 auto;min-height:calc(100vh - 44px);display:flex;flex-direction:column}
+.sheet .top{margin-bottom:26px}
+.xbtn{background:none;border:0;color:inherit;font:300 30px/1 var(--sans);cursor:pointer;padding:0 4px}
+.who{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--hair);padding-bottom:22px}
+.avatar{width:58px;height:58px;border:1px solid var(--ink);border-radius:50%;display:grid;place-items:center;font:500 22px var(--serif)}
+.who b{display:block;font:500 20px var(--serif)}
+.mlinks{margin:6px 0 0}
+.mlink{display:block;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--hair);color:inherit;font:500 28px/1 var(--serif);padding:20px 0;cursor:pointer}
+.sheet .push{margin-top:auto;padding-top:30px;font:italic 400 15px var(--serif)}
+.fact h2{font:500 clamp(44px,13vw,64px)/1 var(--serif);letter-spacing:-.02em;margin:18px 0 22px}
+.fact .qtext{font-size:clamp(22px,6.4vw,28px)}
+.fact .qtext:before,.fact .qtext:after{content:none}
+.fnav{display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--ink);margin-top:30px;padding-top:12px}
+.fnav button{background:none;border:0;color:inherit;font:300 30px/1 var(--sans);cursor:pointer;padding:4px 12px}
+.sheet p{font:400 17px/1.5 var(--serif);margin:0 0 14px}
+.nomatch{text-align:center;padding:34px 0 8px}
+.zzz{font:italic 400 28px var(--serif);letter-spacing:.2em;color:var(--mute)}
+.nomatch h2{font:500 clamp(30px,9vw,40px)/1.08 var(--serif);margin:14px 0 8px}
+.nomatch p{font:400 15px var(--serif);margin:0 0 22px}
+.nomatch .try{width:auto;padding:0 32px}
+.nomatch .try:after{content:" ↻"}
+body.no-match .chatbox,body.no-match .compose,body.no-match .reportrow{display:none}
+.searching-panel.nm{display:none!important}
 
-.search-orbit:before,
-.search-orbit:after{
-content:"";
-position:absolute;
-inset:3px;
-border:2px solid #b9d6c2;
-border-radius:50%;
-animation:searchPulse 2s ease-out infinite
-}
-
-.search-orbit:after{animation-delay:1s}
-
-.search-core{
-width:42px;
-height:42px;
-border-radius:50%;
-background:#174b3b;
-color:white;
-display:grid;
-place-items:center;
-font-size:23px;
-z-index:1;
-box-shadow:0 5px 15px #174b3b30
-}
-
-.search-title{
-font-size:15px;
-font-weight:750;
-color:#174b3b;
-margin:0 0 6px
-}
-
-.search-subtitle{
-font-size:12px;
-color:#718078;
-line-height:1.5;
-margin:0;
-min-height:18px
-}
-
-.search-dots:after{
-content:"";
-display:inline-block;
-width:18px;
-text-align:left;
-animation:searchDots 1.4s steps(4,end) infinite
-}
-
-.search-progress{
-height:4px;
-background:#dce9df;
-border-radius:99px;
-overflow:hidden;
-margin:15px auto 0;
-max-width:190px
-}
-
-.search-progress span{
-display:block;
-width:35%;
-height:100%;
-background:#4c9368;
-border-radius:99px;
-animation:searchMove 2s ease-in-out infinite
-}
-
-@keyframes searchPulse{
-0%{transform:scale(.7);opacity:.9}
-100%{transform:scale(1.55);opacity:0}
-}
-
-@keyframes searchDots{
-0%{content:""}
-25%{content:"."}
-50%{content:".."}
-75%,100%{content:"..."}
-}
-
-@keyframes searchMove{
-0%{transform:translateX(-110%)}
-100%{transform:translateX(390%)}
-}
-
-@media(prefers-reduced-motion:reduce){
-.search-orbit:before,
-.search-orbit:after,
-.search-dots:after,
-.search-progress span{animation:none}
-}
-
-@media(max-width:420px){
-body{padding:8px}
-.shell{border-radius:18px}
-header{padding:20px}
-.content{padding:16px}
-.chatbox{height:360px}
-}
+.tnav{display:flex;align-items:center;gap:12px}
+.tnav button,.cancel{background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-transform:inherit;cursor:pointer;padding:8px 0}
+.tnav i{width:1px;height:12px;background:var(--ink)}
+.cancel{display:none;color:var(--ink)}
+.info-btn{display:none;width:34px;height:34px;border:1.5px solid var(--ink);border-radius:50%;background:none;color:inherit;font:italic 500 17px var(--serif);cursor:pointer}
+.in-chat .tnav,.in-chat .menu-btn{display:none}
+.in-chat .info-btn{display:block}
+body.is-searching .tnav,body.is-searching .menu-btn,body.is-searching .shell .info-btn{display:none}
+body.is-searching .cancel{display:block}
+.begin{width:auto;padding:0 28px;margin:6px 0 34px}
+.fl{display:flex;align-items:center;gap:8px}
+.flogo{width:20px;height:20px;object-fit:contain;background:#fff;padding:2px;filter:grayscale(1)}
+.searching-panel .noteWrap{position:relative}
+.searching-panel .noteWrap:before{content:"";position:absolute;inset:-30px -26px;border:1px solid var(--mute);border-radius:50%;transform:rotate(-5deg);pointer-events:none}
+.searching-panel .noteWrap:after{content:"";position:absolute;right:-6px;top:-36px;width:22px;height:22px;background:var(--ink);clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%)}
+.system{width:100%;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);padding:10px 6px;margin:2px 0 6px}
+.row{display:flex;align-items:flex-end;gap:10px;max-width:94%;align-self:flex-start}
+.row.mine{align-self:flex-end;flex-direction:row-reverse}
+.row .bubble{max-width:none;align-self:auto}
+.row>.time{font:11px var(--sans);color:var(--mute);white-space:nowrap;padding-bottom:3px}
+.compose{gap:0;border:1px solid var(--ink)}
+.compose input{border:0;background:transparent}
+.send{background:none;color:var(--ink);border:0;border-left:1px solid var(--hair);width:56px;padding:0;font-size:22px}
+.avatar{position:relative;overflow:hidden;width:64px;height:64px;flex:none}
+.avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:grayscale(1)}
+.mlink{display:flex;align-items:center;gap:22px;font:500 19px/1.2 var(--serif);padding:15px 0;border-bottom:0}
+.sheet .push{border-top:1px solid var(--hair)}
+.banner{width:100%;height:170px;object-fit:cover;filter:grayscale(1) contrast(1.05);margin:0 0 14px}
 </style>
 </head>
-
 <body>
+<main class="shell" id="shell">
 
-<main class="shell">
-
-<header>
-<div style="display:flex;align-items:center;gap:12px;margin-bottom:20px">
-<img src="/IMG_1479.webp" alt="IU Logo"
-style="width:55px;height:55px;object-fit:contain;background:white;border-radius:12px;padding:5px">
-<span style="font-size:22px;font-weight:700;color:white">ISLAMIC UNIVERSITY</span>
-</div>
-
-<div class="eyebrow">A little corner of campus</div>
-<h1>IU Anonymous</h1>
-<p>Meet a fellow IU student. Talk freely. Do Gezi. Stay anonymous.</p>
+<header class="top">
+<div class="word">IU.<small>Anonymous</small></div>
+<div class="topr"><nav class="tnav label"><button type="button" id="navAbout">About</button><i></i><button type="button" id="navFacts">Campus facts</button></nav><button class="cancel label" id="cancelBtn" type="button">Cancel</button><button class="info-btn" id="infoBtn" type="button" aria-label="About">i</button><button class="menu-btn" id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false"><span></span><span></span></button></div>
 </header>
 
 <section class="content" id="setup">
 
+<div class="hero">
+<img class="campus" src="/campus.webp" alt="" onerror="this.remove()">
+<span class="star" aria-hidden="true"></span>
+<h1>Hello.<br>Hear me.<br>Be Anonymous.</h1>
+<p>A safe space for unfiltered thoughts and anonymous voices. Meet a fellow IU student. Do Gezi.</p>
+</div>
+
+<button class="btn primary begin" id="begin" type="button">Start chatting</button>
+
+<div class="noteWrap"><div class="note">
+<button class="quote-btn" id="quoteBtn" type="button" aria-label="Show another quote" aria-live="polite">
+<span class="qbody" id="qBody"><span class="qtext" id="qText"></span><span class="qby label" id="qBy"></span></span>
+</button>
+</div></div>
+
+<div id="details" hidden>
 <div class="field">
-<label for="session">YOUR SESSION <span style="color:#b14d3d">*</span></label>
+<label class="label" for="session">Your session</label>
 <select id="session">
 <option value="">Choose your session</option>
 <option>2018–19</option>
@@ -401,45 +181,49 @@ style="width:55px;height:55px;object-fit:contain;background:white;border-radius:
 </div>
 
 <div class="field">
-<label for="department">DEPARTMENT <span style="font-weight:400;color:#89958d">(optional)</span></label>
-<input id="department" maxlength="80" placeholder="e.g. English, CSE, Law...">
+<label class="label" for="department">Department (optional)</label>
+<input id="department" maxlength="80" placeholder="e.g. English, CSE, Law">
 </div>
 
-
-
-<button class="btn primary" id="start">Find a random student →</button>
+<button class="btn primary" id="start" type="button">Find a student</button>
+</div>
 
 </section>
 
 <section class="content chat" id="chat">
 
-<div class="status">
-<span class="dot" id="dot"></span>
-<span id="status">Connecting…</span>
+<div class="status label">
+<span>Chat room / 001</span>
+<span class="st"><span class="dot" id="dot"></span><span id="status">Connecting…</span></span>
 </div>
 
 <div class="searching-panel" id="searchingPanel" aria-live="polite">
-<div class="search-orbit">
-<div class="search-core">⌕</div>
+<div class="noteWrap"><div class="note">
+<div class="qbody" id="sBody"><span class="qtext" id="sText"></span><span class="qby label" id="sBy"></span></div>
+</div></div>
+<div class="ring" aria-hidden="true"></div>
+<p class="search-title">Matching you with another anonymous user…</p>
+<p class="search-subtitle" id="searchHint">This will only take a moment.</p>
 </div>
-<p class="search-title">Finding your stranger<span class="search-dots"></span></p>
-<p class="search-subtitle" id="searchHint">
-Looking for another IU student. Hang tight — someone may join soon!
-</p>
-<div class="search-progress"><span></span></div>
+
+<div class="nomatch" id="noMatch" hidden>
+<div class="zzz" aria-hidden="true">z z z</div>
+<h2>Looks like everyone's busy right now.</h2>
+<p>The campus is loud. Too loud.</p>
+<button class="btn primary try" id="tryAgain" type="button">Try again</button>
 </div>
 
 <div class="chatbox" id="messages">
-<div class="system">Say hello when you get matched 👋</div>
+<div class="system">Say hello when you get matched.</div>
 </div>
 
 <div class="compose">
-<input id="message" maxlength="500" placeholder="Write a message…" autocomplete="off">
-<button class="btn send" id="send">Send</button>
+<input id="message" maxlength="500" placeholder="Type a message…" autocomplete="off">
+<button class="btn send" id="send" type="button" aria-label="Send">→</button>
 </div>
 
 <div class="actions">
-<button class="btn secondary" id="next">Next student ↗</button>
+<button class="btn secondary" id="next">Next student</button>
 <button class="btn danger" id="leave">Leave chat</button>
 </div>
 
@@ -449,14 +233,41 @@ Looking for another IU student. Hang tight — someone may join soon!
 
 </section>
 
-<div class="foot">
+<footer class="foot">
+<div class="row label"><span class="fl"><img class="flogo" src="/IMG_1479.webp" alt="Islamic University logo">IU Anonymous © 2026</span><span id="footR">A student initiative</span></div>
 A community space for fun and respectful conversation. Don't share passwords, financial details, addresses, or other sensitive information. Anonymous chat is not a guarantee that network or hosting logs don't exist.
-
-<br><br>
-<button class="textbtn" id="privacyLink">Privacy Notice</button>
-</div>
+<br>
+<button class="textbtn" id="privacyLink">Privacy notice</button>
+<div class="check" aria-hidden="true"></div>
+</footer>
 
 </main>
+
+
+<div class="sheet dark" id="menuSheet" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="sheet-in">
+<div class="top"><div class="word">IU.<small>Anonymous</small></div><button class="xbtn" data-close type="button" aria-label="Close menu">×</button></div>
+<div class="who"><div class="avatar"><span>IU.</span><img src="/campus.webp" alt="" onerror="this.remove()"></div><div><b>Anonymous</b><span class="label">IU student</span></div></div>
+<nav class="mlinks"><button class="mlink" id="mNew" type="button"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H10l-4 3v-3H4z"/></svg>New chat</button><button class="mlink" id="mFacts" type="button"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><path d="M5 20V9l7-5 7 5v11M9 20v-6h6v6M3 20h18"/></svg>Campus facts</button><button class="mlink" id="mAbout" type="button"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 11v5M12 8v.5"/></svg>About</button></nav>
+<div class="push">Stay Anonymous.<br>Stay Awesome.<div class="check" aria-hidden="true"></div></div>
+</div></div>
+
+<div class="sheet" id="factsSheet" role="dialog" aria-modal="true" aria-label="Campus facts" hidden><div class="sheet-in">
+<div class="top"><div class="word">IU.<small>Anonymous</small></div><button class="xbtn" data-close type="button" aria-label="Close">×</button></div>
+<img class="banner" src="/campus.webp" alt="" onerror="this.remove()">
+<div class="label">Campus facts</div>
+<div class="fact"><h2>Did you know?</h2><div class="qbody" id="fBody"><span class="qtext" id="fText"></span><span class="qby label" id="fBy">— IU Trivia</span></div></div>
+<div class="fnav"><button id="fPrev" type="button" aria-label="Previous fact">‹</button><span class="label" id="fCount"></span><button id="fNext" type="button" aria-label="Next fact">›</button></div>
+</div></div>
+
+<div class="sheet" id="aboutSheet" role="dialog" aria-modal="true" aria-label="About" hidden><div class="sheet-in">
+<div class="top"><div class="word">IU.<small>Anonymous</small></div><button class="xbtn" data-close type="button" aria-label="Close">×</button></div>
+<div class="label">About</div>
+<div class="fact"><h2>Hello. Hear me.<br>Be anonymous.</h2></div>
+<p>IU Anonymous is a small, student-made space to talk with a fellow IU student without sharing who you are.</p>
+<p>Be kind and respectful. Please don't share passwords, financial details, addresses or other personal information.</p>
+<p><button class="textbtn" id="aboutPrivacy" type="button">Read the privacy notice</button></p>
+<div class="push"><span class="label">A student initiative</span><div class="check" aria-hidden="true"></div></div>
+</div></div>
 
 <script src="/socket.io/socket.io.js"></script>
 
@@ -502,8 +313,10 @@ function hideSearching() {
 
 function add(text, mine = false, at = Date.now()) {
   const box = $('messages');
-  const el = document.createElement('div');
+  const row = document.createElement('div');
+  row.className = 'row' + (mine ? ' mine' : '');
 
+  const el = document.createElement('div');
   el.className = 'bubble' + (mine ? ' mine' : '');
   el.textContent = text;
 
@@ -514,8 +327,9 @@ function add(text, mine = false, at = Date.now()) {
     minute:'2-digit'
   });
 
-  el.appendChild(time);
-  box.appendChild(el);
+  row.appendChild(el);
+  row.appendChild(time);
+  box.appendChild(row);
   box.scrollTop = box.scrollHeight;
 }
 
@@ -566,7 +380,7 @@ function attachSocketEvents() {
     resetMessages();
 
     status('Connected with an anonymous student', true);
-    system('You are now connected. Say hello!');
+    system('You’re now chatting with a fellow IU student.');
   });
 
   // Bot connection: no AI label is displayed.
@@ -724,16 +538,164 @@ $('report').onclick = () => {
   }
 };
 
-$('privacyLink').onclick = () => {
+$('privacyLink').onclick = async () => {
+  let info = {};
+
+  try {
+    info = await (await fetch('/health')).json();
+  } catch (e) {}
+
+  // Only mention the automated chat buddy when it is actually turned on.
+  let bot = '';
+  if (info.botEnabled) {
+    bot =
+      'If no student is available for a short time, you may be connected to an automated chat buddy instead of a real student. It replies briefly and then ends automatically.' +
+      (info.aiEnabled ? ' Messages sent to it may be processed by an AI service provider.' : '') +
+      '\n\n';
+  }
+
   alert(
     'PRIVACY NOTICE\n\n' +
     'Chats are anonymous to other users.\n\n' +
-    'If no student is available for a short time, you may be connected to an automated chat buddy instead of a real student. It replies briefly and then ends automatically. Messages sent to it may be processed by an AI service provider.\n\n' +
+    bot +
     'Authorized administrators may monitor live conversations for safety.\n\n' +
     'Messages are not permanently stored by the live monitoring system.\n\n' +
     'Please do not share passwords, financial details, or other sensitive information.'
   );
 };
+</script>
+
+<script>
+(function(){
+const Q=[
+["Somewhere, someone is waiting to talk.",'IU Anonymous'],
+["Life goes on with or without you",'IU Anonymous'],
+["Campus is full of people carrying quiet days. Say hello.",'IU Anonymous'],
+["A conversation can start anywhere.",'IU Anonymous'],
+["Maybe your next favourite conversation starts here.",'IU Anonymous'],
+["Behind every screen, there's a human.",'IU Anonymous'],
+["Let the unexpected happen.",'IU Anonymous'],
+["You don't know them. That's the beauty of it.",'IU Anonymous'],
+["A little mystery makes a good conversation.",'IU Anonymous']
+];
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const g=id=>document.getElementById(id);
+function rotator(body,text,by,ms){
+  let i=Math.floor(Math.random()*Q.length),t=null;
+  const paint=()=>{text.textContent=Q[i][0];by.textContent=Q[i][1]};
+  function next(){
+    i=(i+1)%Q.length;
+    if(still){paint();return}
+    body.classList.add('out');
+    setTimeout(()=>{paint();body.classList.remove('out')},600);
+  }
+  const start=()=>{clearInterval(t);t=setInterval(next,ms)};
+  paint();start();
+  return {advance(){next();start()}};
+}
+const main=rotator(g('qBody'),g('qText'),g('qBy'),9000);
+g('quoteBtn').addEventListener('click',main.advance);
+rotator(g('sBody'),g('sText'),g('sBy'),7000);
+
+// Dark screen while searching, and a "no match" screen after a while
+const panel=g('searchingPanel'),nm=g('noMatch');
+const NO_MATCH_MS=60000;
+let nmTimer=null;
+function sync(){
+  const show=panel.classList.contains('show');
+  const waiting=show&&!panel.classList.contains('nm');
+  document.body.classList.toggle('is-searching',waiting);
+  g('footR').textContent=waiting?'Est. 2026':'A student initiative';
+  if(waiting){
+    if(!nmTimer)nmTimer=setTimeout(()=>{
+      nmTimer=null;
+      if(!panel.classList.contains('show'))return;
+      panel.classList.add('nm');
+      nm.hidden=false;
+      document.body.classList.add('no-match');
+      g('status').textContent='No match';
+      g('dot').className='dot';
+    },NO_MATCH_MS);
+  }else if(!show){
+    clearTimeout(nmTimer);nmTimer=null;
+    panel.classList.remove('nm');
+    nm.hidden=true;
+    document.body.classList.remove('no-match');
+  }
+}
+new MutationObserver(sync).observe(panel,{attributes:true,attributeFilter:['class']});
+sync();
+g('tryAgain').addEventListener('click',()=>{
+  nm.hidden=true;
+  document.body.classList.remove('no-match');
+  panel.classList.remove('nm');
+  g('next').click();
+});
+
+// Menu, Campus facts, About
+const FACTS=[
+['Islamic University was founded on 22 November 1979.','IU Trivia'],
+['The IU campus covers about 175 acres.','IU Trivia'],
+['Official halls: 5 for male and 3 for female students, with more being built.','IU Trivia'],
+['The newest hall for boys is Shahid Abrar Fahad Hall.','Shared by a student'],
+['A new hall for girls is under construction.','Shared by a student'],
+['Most beautiful hall? Lalon Shah Hall.','Student opinion'],
+['Hardest hall seat to get? Shahid Anas Hall.','Student opinion'],
+['Pintu’s beef cooking is the best in varsity.','Student opinion']
+];
+let fi=Math.floor(Math.random()*FACTS.length);
+function paintFact(){g('fText').textContent=FACTS[fi][0];g('fBy').textContent='— '+FACTS[fi][1];g('fCount').textContent=(fi+1)+' / '+FACTS.length}
+function moveFact(d){
+  fi=(fi+d+FACTS.length)%FACTS.length;
+  if(still){paintFact();return}
+  g('fBody').classList.add('out');
+  setTimeout(()=>{paintFact();g('fBody').classList.remove('out')},400);
+}
+paintFact();
+g('fPrev').addEventListener('click',()=>moveFact(-1));
+g('fNext').addEventListener('click',()=>moveFact(1));
+
+let openSheet=null,lastFocus=null;
+function closeS(){
+  if(!openSheet)return;
+  openSheet.hidden=true;openSheet=null;
+  document.body.style.overflow='';
+  g('menuBtn').setAttribute('aria-expanded','false');
+  if(lastFocus&&lastFocus.focus)lastFocus.focus();
+}
+function openS(id){
+  closeS();
+  lastFocus=document.activeElement;
+  openSheet=g(id);openSheet.hidden=false;
+  document.body.style.overflow='hidden';
+  g('menuBtn').setAttribute('aria-expanded',String(id==='menuSheet'));
+  const b=openSheet.querySelector('button');if(b)b.focus();
+}
+g('menuBtn').addEventListener('click',()=>openS('menuSheet'));
+document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',closeS));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeS()});
+g('mNew').addEventListener('click',()=>{
+  closeS();
+  if(g('chat').style.display==='block')g('next').click();
+  else g('session').focus();
+});
+g('mFacts').addEventListener('click',()=>openS('factsSheet'));
+g('mAbout').addEventListener('click',()=>openS('aboutSheet'));
+g('aboutPrivacy').addEventListener('click',()=>g('privacyLink').click());
+g('begin').addEventListener('click',()=>{
+  g('begin').hidden=true;
+  const d=g('details');
+  d.hidden=false;
+  d.scrollIntoView({behavior:still?'auto':'smooth',block:'center'});
+  g('session').focus({preventScroll:true});
+});
+g('navAbout').addEventListener('click',()=>openS('aboutSheet'));
+g('navFacts').addEventListener('click',()=>openS('factsSheet'));
+g('infoBtn').addEventListener('click',()=>openS('aboutSheet'));
+g('cancelBtn').addEventListener('click',()=>g('leave').click());
+new MutationObserver(()=>g('shell').classList.toggle('in-chat',g('chat').style.display==='block'))
+  .observe(g('chat'),{attributes:true,attributeFilter:['style']});
+})();
 </script>
 
 </body>
