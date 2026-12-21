@@ -618,7 +618,7 @@ function sync(){
     },NO_MATCH_MS);
   }else if(!show){
     clearTimeout(nmTimer);nmTimer=null;
-    panel.classList.remove('nm');
+    if(panel.classList.contains('nm'))panel.classList.remove('nm');
     nm.hidden=true;
     document.body.classList.remove('no-match');
   }
