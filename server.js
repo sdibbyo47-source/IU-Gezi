@@ -1,4 +1,5 @@
 const express = require('express');
+const path = require('path');
 const http = require('http');
 const crypto = require('crypto');
 const { Server } = require('socket.io');
@@ -14,7 +15,16 @@ const io = new Server(server, {
 });
 
 const PORT = process.env.PORT || 3000;
-app.use(express.static(__dirname));
+// Only these files are public. server.js and package.json stay private.
+app.get(['/', '/index.html'], (_req, res) => {
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.get(/^\/(IMG_1479|campus)\.webp$/, (req, res) => {
+  res.sendFile(path.join(__dirname, req.path.slice(1)), err => {
+    if (err && !res.headersSent) res.status(404).end();
+  });
+});
 
 app.get('/health', (_req, res) => {
   res.json({
